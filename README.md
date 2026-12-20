@@ -84,25 +84,21 @@ Python is not needed: uv brings its own.
    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
    ```
 
-2. **Install Peyk**, then open a new terminal:
+2. **Install Peyk.** Download the `.whl` from [Peyk releases](https://github.com/jafarimehrshad/peyk/releases). In the download folder, run this command with the downloaded filename:
 
    ```powershell
-   uv tool install git+https://github.com/FarahaniMehrshad/peyk
+   uv tool install --force .\peyk-VERSION-py3-none-any.whl
    ```
 
    If `peyk` is then not found, run `uv tool update-shell` and open a new terminal again.
 
-3. **Look around** with `peyk --demo`. Everything works on made-up chats, and nothing is sent anywhere.
+3. **Run `peyk`.** Enter the phone number for your Telegram account, including its country code, then enter the code Telegram sends you. If your account has a two-step verification password, enter it when prompted.
 
-4. **Get API keys** when you want your own chats. Telegram wants every app to have its own: sign in at <https://my.telegram.org>, open "API development tools", and create an app (any name and short name will do). Keep the page open: you need its `api_id` and `api_hash`.
-
-5. **Run `peyk`.** It asks for the two keys (and a proxy, if you need one), then your phone number, the login code Telegram sends you, and your password if you set one.
-
-The first start after installing takes a few seconds longer.
+You can try Peyk offline with `peyk --demo`.
 
 | | |
 |---|---|
-| 🔄 Update | `uv tool upgrade peyk` |
+| 🔄 Update | Download the newer wheel and run the install command again |
 | 🗑️ Remove | `uv tool uninstall peyk` |
 
 Your settings and login stay (see [Where things are](#where-things-are)), so log out first (`L`) if you want them gone.
@@ -355,13 +351,14 @@ Windows Terminal brings its own, newer Cascadia Mono. The profile's settings tak
 |---|---|
 | ⚙️ Settings | `%APPDATA%\peyk\config.toml` |
 | 🎨 Colour themes (your own) | `%APPDATA%\peyk\themes\` |
-| 🔐 API keys and proxy, encrypted | `%LOCALAPPDATA%\peyk\secrets.bin` |
+| 🔐 App credentials and proxy saved through setup, encrypted | `%LOCALAPPDATA%\peyk\secrets.bin` |
 | 🔑 Login, key encrypted | `%LOCALAPPDATA%\peyk\account.session` |
 | 📝 Log, redacted | `%LOCALAPPDATA%\peyk\peyk.log` |
 
 Encryption is Windows DPAPI: the files are useless to another Windows account or computer, but
 not to other programs running as you. Names, usernames and phone numbers of your contacts are not
-stored. Logging out revokes the session and deletes the login and the API keys.
+stored. Logging out revokes the session and deletes the local login and any credentials saved
+through setup.
 
 ## 🌐 Proxy
 
@@ -382,6 +379,15 @@ uv run ruff check
 
 Tests never touch your account, settings, clipboard, speakers or microphone, and never open
 anything or show a notification.
+
+Source installs such as `uv tool install git+https://github.com/jafarimehrshad/peyk` use
+the manual setup screen. For real chats with a source install, create an app in
+**API development tools** at [my.telegram.org](https://my.telegram.org) and enter its API ID
+and hash in Peyk.
+
+To build a wheel that opens directly at phone sign-in, set `PEYK_TELEGRAM_API_ID` and
+`PEYK_TELEGRAM_API_HASH` to the values registered for Peyk, then run `uv build --wheel`.
+The wheel contains the app credentials. Share it as the release download for users.
 
 ## 📄 Licence
 

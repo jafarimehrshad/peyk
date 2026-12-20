@@ -286,7 +286,7 @@ async def test_logout_needs_confirmation():
 # -- setup and stored secrets
 
 
-def real(home, *backends):
+def real(home, *backends, bundled_secrets=None):
     queue = list(backends)
     made = []
 
@@ -294,7 +294,7 @@ def real(home, *backends):
         made.append((secrets, proxy))
         return queue.pop(0)
 
-    return PeykApp(Config(), home, factory=factory), made
+    return PeykApp(Config(), home, factory=factory, bundled_secrets=bundled_secrets), made
 
 
 async def fill_setup(pilot, api_id, api_hash, proxy=""):
@@ -326,12 +326,41 @@ async def test_first_run_to_sign_in(home):
     assert made[0][1].describe() == "SOCKS5 127.0.0.1:1080"
 
 
-async def test_returning_user_skips_setup(home):
-    secret_store.save(home.secrets, Secrets(1, HASH))
-    app, _ = real(home, FakeBackend())
+async def test_bundled_first_run_opens_at_phone_and_can_sign_in_again_after_logout(home):
+    bundled = Secrets(2, HASH)
+    backend = FakeBackend(signed_in=False)
+    backend.fail("connect", NETWORK)
+    app, made = real(home, backend, FakeBackend(signed_in=False), bundled_secrets=bundled)
+    async with app.run_test() as pilot:
+        await settle(pilot)
+        assert isinstance(app.screen, LoginScreen) and app.screen.stage is Stage.PHONE
+        assert ("connect", "") not in backend.calls
+        await enter(pilot, PHONE)
+        assert app.screen.stage is Stage.PHONE and message(pilot) == NETWORK.message
+        assert app.screen.query_one("#field", Input).value == PHONE
+        await pilot.press("enter")
+        await settle(pilot)
+        assert app.screen.stage is Stage.CODE
+        await enter(pilot, DEMO_CODE)
+        assert app.screen.stage is Stage.PASSWORD
+        await enter(pilot, DEMO_PASSWORD)
+        assert isinstance(app.screen, MainScreen)
+        await pilot.press("L", "y")
+        await settle(pilot)
+        assert isinstance(app.screen, LoginScreen) and app.screen.stage is Stage.PHONE
+    assert made == [(bundled, None), (bundled, None)]
+    assert not home.secrets.exists()
+
+
+async def test_returning_user_keeps_saved_credentials_and_session(home):
+    saved = Secrets(1, HASH)
+    secret_store.save(home.secrets, saved)
+    home.session.touch()
+    app, made = real(home, FakeBackend(), bundled_secrets=Secrets(2, HASH))
     async with app.run_test() as pilot:
         await settle(pilot)
         assert isinstance(app.screen, MainScreen)
+    assert made == [(saved, None)]
 
 
 async def test_config_proxy_wins(home):
@@ -420,6 +449,7 @@ async def test_network_failure_never_offers_deletion(home):
 
 async def test_logout_forgets_everything(home):
     secret_store.save(home.secrets, Secrets(1, HASH))
+    home.session.touch()
     app, _ = real(home, FakeBackend())
     async with app.run_test() as pilot:
         await settle(pilot)

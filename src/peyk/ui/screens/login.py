@@ -1,4 +1,4 @@
-"""Connect, then phone number, code and (if set) password."""
+"""Resume a saved login, or ask for a phone number, code and password."""
 
 from __future__ import annotations
 
@@ -58,9 +58,11 @@ class LoginScreen(Screen[None]):
         Binding("ctrl+d", "forget", show=False),
     ]
 
-    def __init__(self, backend: Backend) -> None:
+    def __init__(self, backend: Backend, *, resume_session: bool = True) -> None:
         super().__init__()
         self._backend = backend
+        self._resume_session = resume_session
+        self._connected = False
         self.stage = Stage.CONNECTING
         self._busy = False
         self._error: BackendError | None = None
@@ -79,7 +81,10 @@ class LoginScreen(Screen[None]):
             yield Hints("", id="hints", markup=False, classes="hints")
 
     def on_mount(self) -> None:
-        self._connect()
+        if self._resume_session:
+            self._connect()
+        else:
+            self._ask_phone()
 
     # -- what is on screen --------------------------------------------------
 
@@ -150,10 +155,15 @@ class LoginScreen(Screen[None]):
             self._message(f"Still trying, {seconds}s. No answer yet.", error=False)
 
     async def _do_connect(self) -> None:
+        if not await self._connect_backend():
+            self._ask_phone()
+
+    async def _connect_backend(self) -> bool:
         if await self._backend.connect() is AuthStep.READY:
             self.post_message(self.SignedIn())
-        else:
-            self._ask_phone()
+            return True
+        self._connected = True
+        return False
 
     def _ask_phone(self) -> None:
         self._show(
@@ -206,6 +216,8 @@ class LoginScreen(Screen[None]):
             self._run(self._do_password(value), "Checking the password...")
 
     async def _do_phone(self, phone: str) -> None:
+        if not self._connected and await self._connect_backend():
+            return
         self._ask_code(await self._backend.send_code(phone))
 
     async def _do_code(self, code: str) -> None:

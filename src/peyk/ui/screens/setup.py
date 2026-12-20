@@ -1,4 +1,4 @@
-"""First run: API keys and an optional proxy."""
+"""Manual Telegram app credentials and proxy settings."""
 
 from __future__ import annotations
 
@@ -105,4 +105,4 @@ class SetupScreen(Screen[Secrets]):
 
     def action_cancel(self) -> None:
         if self._current is not None:
-            self.dismiss(self._current)
+            self.dismiss(None)
