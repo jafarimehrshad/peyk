@@ -44,6 +44,8 @@ class PeykApp(App[None]):
         palette: Palette | None = None,
         notifier: Notifier | None = None,
         audio: Audio | None = None,
+        *,
+        bundled_secrets: Secrets | None = None,
     ) -> None:
         """With `backend`, run on it directly (demo): nothing is read or stored.
 
@@ -58,6 +60,7 @@ class PeykApp(App[None]):
         self._notifier = notifier
         self._audio = audio
         self._backend = backend
+        self._bundled_secrets = bundled_secrets
         self._secrets: Secrets | None = None
         self._saved_title: str | None = None
         self._titled = False  # WezTerm's tab, given back when Peyk ends
@@ -114,6 +117,7 @@ class PeykApp(App[None]):
             self._secrets = secret_store.load(self._paths.secrets)
         except SecretError:
             notice = "The saved API keys cannot be read on this Windows account. Enter them again."
+        self._secrets = self._secrets or self._bundled_secrets
         if self._secrets:
             self._sign_in()
         else:
@@ -125,8 +129,11 @@ class PeykApp(App[None]):
         self._replace(SetupScreen(self._secrets, notice), self._setup_done)
 
     def _setup_done(self, secrets: Secrets | None) -> None:
-        if secrets is None or self._paths is None:
+        if secrets is None:
+            if self._secrets is not None:
+                self.call_later(self._sign_in)
             return
+        assert self._paths
         try:
             secret_store.save(self._paths.secrets, secrets)
         except (SecretError, OSError) as error:
@@ -139,7 +146,7 @@ class PeykApp(App[None]):
     # -- sign in ------------------------------------------------------------
 
     def _sign_in(self) -> None:
-        assert self._secrets and self._factory
+        assert self._secrets and self._factory and self._paths
         try:
             # config.toml wins over the setup screen; "none" there means direct.
             proxy = proxies.parse(self._config.proxy or self._secrets.proxy)
@@ -147,7 +154,7 @@ class PeykApp(App[None]):
             self._setup(str(error))
             return
         self._backend = self._factory(self._secrets, proxy)
-        self._replace(LoginScreen(self._backend))
+        self._replace(LoginScreen(self._backend, resume_session=self._paths.session.exists()))
 
     def on_login_screen_signed_in(self) -> None:
         assert self._backend
@@ -183,8 +190,11 @@ class PeykApp(App[None]):
         await self._close_backend()
         if self._paths:
             secret_store.delete(self._paths.secrets)
-        self._secrets = None
-        self._setup()
+        self._secrets = self._bundled_secrets
+        if self._secrets:
+            self._sign_in()
+        else:
+            self._setup()
 
     async def _close_backend(self) -> None:
         backend, self._backend = self._backend, None

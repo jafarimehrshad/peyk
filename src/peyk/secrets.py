@@ -13,6 +13,7 @@ import os
 import sys
 from ctypes import wintypes
 from dataclasses import asdict, dataclass, field
+from importlib.resources import files
 from pathlib import Path
 
 _ENTROPY = b"peyk/v1"
@@ -69,6 +70,17 @@ class Secrets:
     api_id: int
     api_hash: str = field(repr=False)
     proxy: str = field(default="", repr=False)
+
+
+def load_bundled() -> Secrets | None:
+    """Peyk's application credentials, if included in this wheel."""
+    try:
+        raw = files("peyk").joinpath("telegram_app.json").read_text(encoding="utf-8")
+        return Secrets(**json.loads(raw))
+    except FileNotFoundError:
+        return None
+    except (TypeError, ValueError) as error:
+        raise SecretError("the bundled Telegram app credentials are damaged") from error
 
 
 def load(path: Path) -> Secrets | None:

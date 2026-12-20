@@ -79,6 +79,13 @@ def main(argv: list[str] | None = None) -> int:
     from peyk import logs
     from peyk.backend.telegram import TelegramBackend
     from peyk.platform.notify import Toaster
+    from peyk.secrets import SecretError, load_bundled
+
+    try:
+        bundled_secrets = load_bundled()
+    except (OSError, SecretError) as error:
+        print(f"peyk: {error}", file=sys.stderr)
+        return 2
 
     lock = InstanceLock(paths.lock)
     notifier = Toaster()  # also when they are off: they can be turned on in Peyk
@@ -99,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             graphics=pictures,
             palette=colours,
             notifier=notifier,
+            bundled_secrets=bundled_secrets,
         )
         _run_app(app)
     finally:
