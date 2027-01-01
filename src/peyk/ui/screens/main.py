@@ -13,6 +13,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.message import Message as UiMessage
 from textual.timer import Timer
+from textual.widgets import Button
 from textual.worker import Worker
 
 from peyk.audio import Audio, SoundDevice
@@ -78,7 +79,6 @@ _MESSAGE_HINTS = (
     ("help", "keys"),
 )  # fmt: skip
 _PREVIEW_HINT = (("preview", "picture"),)
-_WRITE_HINTS = "Enter send  Ctrl+Enter new line  Esc done"
 
 
 class MainScreen(Writing, Finding, MediaActions, Extras, Managing, VoiceMessages):
@@ -183,7 +183,11 @@ class MainScreen(Writing, Finding, MediaActions, Extras, Managing, VoiceMessages
                 yield BotKeyboard(self._options)
                 yield Divider(self._options)
                 yield ResultList(self._options, id="mentions")
-                yield ComposeBox(self._options, MAX_BOX_ROWS, self._mention_key)
+                with Horizontal(id="composer"):
+                    yield ComposeBox(self._options, MAX_BOX_ROWS, self._mention_key)
+                    emoji = Button("Emoji", id="compose-emoji", compact=True)
+                    emoji.can_focus = False
+                    yield emoji
         yield StatusBar()
 
     @property
@@ -437,7 +441,8 @@ class MainScreen(Writing, Finding, MediaActions, Extras, Managing, VoiceMessages
         status = self.query_one(StatusBar)
         self.query_one(Divider).light(self.writing)
         if self.writing:
-            status.hints = _WRITE_HINTS
+            emoji_hint = "F2 emoji  " if "f2" not in self._keys.values() else ""
+            status.hints = f"Enter send  {emoji_hint}Esc done  Ctrl+Enter new line"
         else:
             status.hints = hints(self._keys, *self._status_hint_parts())
         if self._ghost:
@@ -661,6 +666,8 @@ class MainScreen(Writing, Finding, MediaActions, Extras, Managing, VoiceMessages
         if self.writing and len(key) == 1 and key.isprintable():
             return
         action = action_for(event, self._keys)
+        if action is None and key == "f2" and self.writing:
+            action = "emoji"
         if len(key) == 1 and key in "0123456789":
             event.stop()
             self._digit(int(key))

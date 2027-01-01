@@ -208,6 +208,10 @@ Turn it off and the chat you have open is marked read, the same way reading norm
 ### ✍️ Writing
 
 `Enter` sends, `Ctrl+Enter` or `Ctrl+J` starts a new line, `Esc` stops writing and keeps the text.
+Click **Emoji** next to the message box or press `F2` while writing. Type to search, then click an
+emoji or move with the arrow keys, `Ctrl+K` (up), or `Ctrl+J` (down). Press `Enter` to insert the
+highlighted emoji at the cursor. The shortcuts follow the physical J and K keys across layouts.
+`Esc` closes the picker.
 While you are writing, `?` is a question mark. On a Persian layout that key types `؟`.
 Outside writing, the same key searches messages.
 Every chat has its own draft until you quit. `**bold**`, `__italic__`, `~~strike~~`, `` `code` ``,

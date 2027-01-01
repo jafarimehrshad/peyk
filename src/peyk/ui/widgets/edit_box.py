@@ -118,9 +118,10 @@ class EditBox(FadesEmoji, can_focus=True):
             self.refresh()
 
     def insert(self, text: str) -> None:
+        self._typed = ""
         text = sanitize(text) if self.multiline else sanitize_line(text)
         if text and not self.frozen:
-            self.editor.insert(text)
+            self.editor.insert(text, paste=True)
             self._changed()
 
     def _changed(self) -> None:
@@ -229,7 +230,6 @@ class EditBox(FadesEmoji, can_focus=True):
 
     def on_paste(self, event: events.Paste) -> None:
         event.stop()
-        self._typed = ""
         self.insert(event.text)
 
     def on_click(self, event: events.Click) -> None:

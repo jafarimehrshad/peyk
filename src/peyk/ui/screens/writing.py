@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from textual import on
+from textual.widgets import Button
 
 from peyk import files
 from peyk.backend.base import BackendError, MessageAdded, MessageChanged, MessagesRemoved
@@ -23,6 +24,7 @@ from peyk.text import markup
 from peyk.text.match import ranked
 from peyk.text.sanitize import sanitize_line
 from peyk.ui.screens.confirm import Answer, ChoiceScreen
+from peyk.ui.screens.emoji_picker import EmojiPicker
 from peyk.ui.widgets.divider import Divider
 from peyk.ui.widgets.edit_box import EditBox
 from peyk.ui.widgets.results import Entry, ResultList
@@ -139,7 +141,7 @@ class Writing(_Base):
         self._close_mentions()
         self._dismissed_mention = None
         box, chat = self.box, self._chat
-        box.display = self.query_one(Divider).display = chat is not None
+        self.query_one("#composer").display = self.query_one(Divider).display = chat is not None
         self._show_typing()
         if chat is None:
             return
@@ -147,6 +149,7 @@ class Writing(_Base):
         if not box.can_focus and box.has_focus:
             self.set_focus(None)
         box.frozen = self.draft.saving
+        self.query_one("#compose-emoji", Button).disabled = not box.can_focus or box.frozen
         if (box.text, box.editor.mentions) != (self.draft.text, self.draft.mentions):
             box.set(self.draft.text, self.draft.mentions)
         self._show_header()
@@ -215,6 +218,21 @@ class Writing(_Base):
             self.in_chat = True
             self._arrange()
             self.box.focus()
+
+    @on(Button.Pressed, "#compose-emoji")
+    def do_emoji(self) -> None:
+        box, chat_id = self.box, self.active
+        if chat_id is None or not box.can_focus or box.frozen:
+            return
+        if not self.writing:
+            self.do_focus_chat()
+            box.focus()
+
+        def chosen(emoji: str | None) -> None:
+            if emoji and not self._gone and self.active == chat_id and box.can_focus:
+                box.insert(emoji)
+
+        self.app.push_screen(EmojiPicker(self._options), chosen)
 
     # -- mentions -----------------------------------------------------------
 

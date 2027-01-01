@@ -15,6 +15,7 @@ from peyk.models import Kind, Message, Span, State, User
 from peyk.text.bidi import ZWNJ
 from peyk.ui.screens import main as main_module
 from peyk.ui.screens.confirm import ChoiceScreen
+from peyk.ui.screens.emoji_picker import EmojiPicker
 from peyk.ui.screens.finder import MessageFinder
 from peyk.ui.screens.main import MainScreen
 from peyk.ui.screens.writing import deletions
@@ -63,6 +64,50 @@ async def test_write_and_send():
         assert d.screen.store.chats[sample.SARA].last.text == "hello jk /?:"
         await d.press("escape", "k")
         assert d.talk.selected is not None and box(d).text == ""
+
+
+@pytest.mark.parametrize(("j", "k"), [("j", "k"), ("ت", "ن"), ("о", "л")])
+async def test_emoji_search_inserts_at_caret_and_keeps_writing(j, k, monkeypatch):
+    physical_keys = {j: "j", k: "k"}
+    monkeypatch.setattr("peyk.ui.keymap.to_us_key", lambda char: physical_keys.get(char, char))
+    async with run() as d:
+        await d.open(sample.SARA)
+        await d.press("i", *"ab", "left", "f2", *"woman technologist")
+        assert isinstance(d.app.screen, EmojiPicker)
+        results = d.app.screen.query_one(ResultList)
+        await d.press(f"ctrl+{j}")
+        assert results.index == 1
+        await d.press(f"ctrl+{k}")
+        assert results.chosen.value == "👩‍💻"
+
+        await d.press("enter")
+        assert box(d).has_focus and box(d).text == "a👩‍💻b"
+        assert not sends(d)
+        await d.press("!", "enter")
+        assert last(d).text == "a👩‍💻!b"
+
+
+async def test_emoji_picker_mouse_selection_and_cancel():
+    async with run(size=(55, 18)) as d:
+        await d.open(sample.SARA)
+        await d.press("i", *"hello")
+        await d.pilot.click("#compose-emoji")
+        await d.settle()
+        assert isinstance(d.app.screen, EmojiPicker)
+        await d.pilot.click(ResultList, offset=(3, 1))
+        await d.settle()
+        assert box(d).has_focus and box(d).text == "hello😄"
+
+        await d.press("ctrl+z")
+        assert box(d).text == "hello"
+        await d.press("ctrl+y")
+        assert box(d).text == "hello😄"
+
+        await d.press("f2", *"noemojiwillmatch", "enter")
+        assert "No matching emoji." in d.text()
+        await d.press("escape")
+        assert box(d).has_focus and box(d).text == "hello😄"
+        assert not sends(d)
 
 
 async def test_group_mentions_filter_and_insert_without_sending():

@@ -216,8 +216,8 @@ class Editor:
         if user_id:
             self.mentions += (Span(start, start + len(label), "mention", user_id=user_id),)
 
-    def insert(self, text: str) -> None:
-        kind = "type" if len(text) == 1 else "paste"
+    def insert(self, text: str, *, paste: bool = False) -> None:
+        kind = "type" if len(text) == 1 and not paste else "paste"
         self._replace(self.caret, self.caret, text, kind)
 
     def take_back(self, typed: str) -> bool:
