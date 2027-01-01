@@ -53,6 +53,7 @@ SECTIONS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
     )),
     ("While writing", (
         ("Enter", "send"),
+        ("F2 or Emoji button", "choose an emoji to insert"),
         ("Ctrl+V", "paste a picture from the clipboard, or text"),
         ("Ctrl+Enter, Ctrl+J", "new line"),
         ("Ctrl+Left, Ctrl+Right", "one word"),

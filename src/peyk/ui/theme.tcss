@@ -61,7 +61,7 @@ DiscussionScreen {
 }
 
 /* Colours of the terminal cannot be mixed with others. */
-ProfileScreen:ansi, ChoiceScreen:ansi, YearsScreen:ansi, ReactionPicker:ansi, Finder:ansi, HelpScreen:ansi, FilePicker:ansi, CommandScreen:ansi,
+ProfileScreen:ansi, ChoiceScreen:ansi, YearsScreen:ansi, ReactionPicker:ansi, Finder:ansi, EmojiPicker:ansi, HelpScreen:ansi, FilePicker:ansi, CommandScreen:ansi,
 SettingsScreen:ansi, FlagScreen:ansi, TextPrompt:ansi, AdminsScreen:ansi, MembersScreen:ansi,
 RequestsScreen:ansi, InvitesScreen:ansi, TopicsScreen:ansi, LogScreen:ansi, StatsScreen:ansi, DiscussionScreen:ansi,
 StickerPicker:ansi, RecordScreen:ansi, ThemePicker:ansi, ButtonPicker:ansi, MediaBrowser:ansi {
@@ -140,8 +140,21 @@ StickerPicker:ansi, RecordScreen:ansi, ThemePicker:ansi, ButtonPicker:ansi, Medi
     width: 1fr;
 }
 
+#composer {
+    height: auto;
+    align: left bottom;
+}
+
 #compose {
+    width: 1fr;
     padding: 0 1;
+}
+
+#compose-emoji {
+    width: 7;
+    min-width: 7;
+    height: 1;
+    margin-right: 1;
 }
 
 #mentions {
@@ -169,7 +182,7 @@ StickerPicker:ansi, RecordScreen:ansi, ThemePicker:ansi, ButtonPicker:ansi, Medi
     height: 1;
 }
 
-ProfileScreen, Finder, HelpScreen, FilePicker, StickerPicker, MediaBrowser, ButtonPicker {
+ProfileScreen, Finder, EmojiPicker, HelpScreen, FilePicker, StickerPicker, MediaBrowser, ButtonPicker {
     align: center middle;
     background: $background 60%;
 }
@@ -201,6 +214,11 @@ ProfileScreen, Finder, HelpScreen, FilePicker, StickerPicker, MediaBrowser, Butt
 
 .finder #query {
     border-bottom: solid $panel;
+}
+
+EmojiPicker .frame {
+    width: 52;
+    max-height: 18;
 }
 
 .finder-hints {
