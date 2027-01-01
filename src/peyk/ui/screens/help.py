@@ -48,6 +48,7 @@ SECTIONS: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         ("{preview}", "show the picture"),
         ("{shared_media}", "shared media in this chat: photos, videos, voice, music, files, links"),
         ("{attach}", "send a file or photo"),
+        ("Drop a file", "attach it to the draft"),
         ("{stickers} {gifs}", "send a sticker, a GIF"),
         ("{voice}", "record a voice message; Enter sends it, Esc throws it away"),
     )),

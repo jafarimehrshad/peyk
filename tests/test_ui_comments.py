@@ -66,6 +66,23 @@ async def test_comment_on_a_channel_post():
         assert d.backend.messages[sample.NEWS][-1].comments == 3
 
 
+async def test_dropping_a_file_into_a_comment(tmp_path):
+    path = tmp_path / "comment notes.txt"
+    path.write_text("notes")
+    async with run() as d:
+        await d.open(sample.NEWS)
+        await select_post(d, 125)
+        await d.press("r", *"details")
+        d.app.post_message(events.Paste(f'"{path}"'))
+        await d.settle()
+
+        assert d.screen.draft.attachment.path == path
+        assert d.screen.draft.comment_to == 125
+        await d.press("enter")
+        sent = d.backend.messages[sample.DISCUSS][-1]
+        assert sent.text == "details" and sent.media.name == path.name
+
+
 async def test_posts_without_comments_refuse_jump():
     async with run(size=(120, 40)) as d:
         await d.open(sample.NEWS)

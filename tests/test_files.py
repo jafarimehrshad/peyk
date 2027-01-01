@@ -346,7 +346,7 @@ def test_narrow_emoji_only_in_wezterm(monkeypatch):
         rich.cells.cached_cell_len.cache_clear()
 
 
-def test_paste_image_temp_file():
+def test_paste_image_temp_file(tmp_path):
     data = jpeg(32, 24)
     path = files.save_paste_image(data)
     assert path.name == "clipboard.png" and path.read_bytes() == data
@@ -354,3 +354,8 @@ def test_paste_image_temp_file():
     files.drop_paste(path)
     assert not path.exists() and not path.parent.exists()
     files.drop_paste(Path("C:/Windows/notepad.exe"))  # not ours: left alone
+    lookalike = tmp_path / "peyk-paste-my-files" / "clipboard.png"
+    lookalike.parent.mkdir()
+    lookalike.write_bytes(data)
+    files.drop_paste(lookalike)
+    assert lookalike.read_bytes() == data

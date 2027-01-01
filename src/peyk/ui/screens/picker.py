@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shlex
 import stat
 from dataclasses import dataclass
 from datetime import datetime
@@ -27,6 +28,7 @@ from peyk.ui.widgets.results import Entry, ResultList
 from peyk.ui.widgets.strips import TextOptions
 
 MAX_LISTED = 5000
+MAX_SIZE = 4000 * 512 * 1024  # 4000 parts of half a megabyte
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +75,31 @@ def typed_path(text: str) -> Path | None:
         text = os.path.expanduser(text)
     path = Path(text) if text and "\0" not in text else None
     return path if path is not None and path.is_absolute() else None
+
+
+def dropped_paths(text: str) -> tuple[Path, ...]:
+    """The Windows terminals paste dropped paths as quoted or bare shell words."""
+    try:
+        words = shlex.split(text, posix=False)
+    except ValueError:
+        return ()
+    paths = []
+    for word in words:
+        path = typed_path(word)
+        if path is None:
+            # An unquoted path copied from Explorer can contain spaces.
+            whole = typed_path(text) if not any(char in text for char in '"\r\n') else None
+            return (whole,) if whole is not None else ()
+        paths.append(path)
+    return tuple(paths)
+
+
+def attachment_error(size: int) -> str:
+    if size == 0:
+        return "That file is empty."
+    if size > MAX_SIZE:
+        return "Telegram takes files of up to 2 GB."
+    return ""
 
 
 class FilePicker(ModalScreen[Attachment | None]):
@@ -181,10 +208,8 @@ class FilePicker(ModalScreen[Attachment | None]):
             return
         if item.folder:
             self._go(item.path)
-        elif item.size == 0:
-            self.results.set_note("That file is empty.")
-        elif item.size > MAX_SIZE:
-            self.results.set_note("Telegram takes files of up to 2 GB.")
+        elif error := attachment_error(item.size):
+            self.results.set_note(error)
         else:
             photo = self.as_photo and is_photo(item.path)
             self.dismiss(Attachment(item.path, item.size, photo))
@@ -224,6 +249,3 @@ class FilePicker(ModalScreen[Attachment | None]):
     def on_click(self, event: events.Click) -> None:
         if event.widget is self:  # outside the box
             self.dismiss(None)
-
-
-MAX_SIZE = 4000 * 512 * 1024  # 4000 parts of half a megabyte

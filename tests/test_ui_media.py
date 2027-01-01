@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 from textual import events
+from textual._xterm_parser import XTermParser
 
 from driver import OFFLINE, run
 from peyk.backend import sample
@@ -554,6 +555,87 @@ async def test_a_pasted_path(folder):
         assert d.screen.draft.attachment.name == "inner.txt"
 
 
+async def test_dropping_a_file_while_writing_keeps_the_caption(folder):
+    path = folder / "summer notes.txt"
+    path.write_text("notes")
+    async with run() as d:
+        await d.open(sample.PHOTOS)
+        await d.press("i", *"hello")
+        # WezTerm wraps dropped paths in a bracketed paste and adds a trailing space.
+        for event in XTermParser().feed(f'\x1b[200~"{path}" \x1b[201~'):
+            d.app.post_message(event)
+        await d.settle()
+
+        assert d.screen.draft.attachment.path == path
+        assert d.screen.box.text == "hello"
+        assert "File summer notes.txt" in d.text()
+        assert not calls(d, "upload")
+        await d.press("enter")
+        assert calls(d, "upload") == [path.name]
+        assert last_outgoing(d).text == "hello"
+
+
+async def test_dropping_a_photo_without_compose_focus(folder):
+    path = folder / "pic.png"
+    async with run() as d:
+        await d.open(sample.PHOTOS)
+        assert not d.screen.box.has_focus
+        d.app.post_message(events.Paste(str(path)))
+        await d.settle()
+
+        assert d.screen.box.has_focus and d.screen.draft.attachment.as_photo
+        assert d.screen.draft.attachment.path == path and not calls(d, "upload")
+        await d.press("escape", "escape")
+        assert d.screen.draft.attachment is None and path.is_file()
+
+
+async def test_dropping_unusable_files_keeps_the_draft(folder, monkeypatch):
+    async with run() as d:
+        await d.open(sample.PHOTOS)
+        await d.press("i", *"caption")
+        for paths, message in (
+            (f'"{folder / "notes.txt"}" "{folder / "pic.png"}"', "Drop one file"),
+            (f'"{folder / "sub"}"', "Drop a file"),
+            (f'"{folder / "empty.txt"}"', "file is empty"),
+        ):
+            await paste(d, paths)
+            assert message in notice(d)
+        monkeypatch.setattr(picker_module, "MAX_SIZE", 2)
+        await paste(d, f'"{folder / "notes.txt"}"')
+        assert "2 GB" in notice(d)
+        assert d.screen.draft.attachment is None and d.screen.box.text == "caption"
+        assert not calls(d, "upload")
+
+
+async def test_pasting_a_path_that_isnt_a_file_keeps_the_text(folder):
+    async with run() as d:
+        await d.open(sample.PHOTOS)
+        await d.press("i")
+        text = f'"{folder / "missing.txt"}"'
+        d.app.post_message(events.Paste(text))
+        d.app.post_message(events.Key("x", "x"))
+        await d.settle()
+        assert d.screen.box.text == text + "x" and d.screen.draft.attachment is None
+
+
+async def test_dropping_an_inaccessible_file_keeps_its_path_out_of_the_draft(folder, monkeypatch):
+    path = folder / "notes.txt"
+    original_stat = Path.stat
+
+    def stat(file, **options):
+        if file == path:
+            raise PermissionError("access denied")
+        return original_stat(file, **options)
+
+    async with run() as d:
+        await d.open(sample.PHOTOS)
+        await d.press("i", *"caption")
+        monkeypatch.setattr(Path, "stat", stat)
+        await paste(d, f'"{path}"')
+        assert "Cannot read that file" in notice(d)
+        assert d.screen.box.text == "caption" and d.screen.draft.attachment is None
+
+
 async def test_paths_that_do_not_exist(folder):
     async with run() as d:
         await d.open(sample.PHOTOS)
@@ -787,6 +869,9 @@ async def test_attach_needs_a_place_to_write(folder):
         await d.open(sample.NEWS)
         await d.press("a")
         assert isinstance(d.app.screen, MainScreen) and "cannot write" in notice(d)
+        d.app.post_message(events.Paste(f'"{folder / "notes.txt"}"'))
+        await d.settle()
+        assert "cannot write" in notice(d) and d.screen.draft.attachment is None
 
 
 async def test_a_sent_photo_is_shown(folder):
