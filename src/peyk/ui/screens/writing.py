@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from textual import on
+from textual import events, on
 from textual.widgets import Button
 
 from peyk import files
@@ -25,6 +26,7 @@ from peyk.text.match import ranked
 from peyk.text.sanitize import sanitize_line
 from peyk.ui.screens.confirm import Answer, ChoiceScreen
 from peyk.ui.screens.emoji_picker import EmojiPicker
+from peyk.ui.screens.picker import dropped_paths
 from peyk.ui.widgets.divider import Divider
 from peyk.ui.widgets.edit_box import EditBox
 from peyk.ui.widgets.results import Entry, ResultList
@@ -46,13 +48,24 @@ _MENTION_ROWS = 5
 
 class ComposeBox(EditBox):
     def __init__(
-        self, options: TextOptions, max_rows: int, mention_key: Callable[[str], bool]
+        self,
+        options: TextOptions,
+        max_rows: int,
+        mention_key: Callable[[str], bool],
+        paste_paths: Callable[[tuple[Path, ...], str], Awaitable[None]],
     ) -> None:
         super().__init__(options, id="compose", max_rows=max_rows)
         self._mention_key = mention_key
+        self._paste_paths = paste_paths
 
     def _act(self, key: str, char: str | None, typed: str = "") -> bool:
         return self._mention_key(key) or super()._act(key, char, typed)
+
+    async def on_paste(self, event: events.Paste) -> None:
+        if paths := dropped_paths(event.text):
+            event.stop()
+            event.prevent_default()
+            await self._paste_paths(paths, event.text)
 
 
 @dataclass(slots=True)

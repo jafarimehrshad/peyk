@@ -184,7 +184,9 @@ class MainScreen(Writing, Finding, MediaActions, Extras, Managing, VoiceMessages
                 yield Divider(self._options)
                 yield ResultList(self._options, id="mentions")
                 with Horizontal(id="composer"):
-                    yield ComposeBox(self._options, MAX_BOX_ROWS, self._mention_key)
+                    yield ComposeBox(
+                        self._options, MAX_BOX_ROWS, self._mention_key, self._paste_paths
+                    )
                     emoji = Button("Emoji", id="compose-emoji", compact=True)
                     emoji.can_focus = False
                     yield emoji

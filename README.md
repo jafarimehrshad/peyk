@@ -286,9 +286,13 @@ automatically. Only `http` and `https` links can open in the browser.
 a list. `Tab` switches the kind, `Enter` goes to the message, `o` opens or plays it, and `p` shows a
 picture. Works the same in private chats, groups and channels.
 
-`a` sends a file: type to filter, or paste a path. Pictures go as photos, without their metadata
-(place, camera); `Tab` sends them as files, untouched. What you write next is the caption. `d` on the
-message stops the upload.
+Drag a file from File Explorer into an open chat in WezTerm or Windows Terminal. Peyk attaches it
+to the draft. Add a caption if you want one, then press `Enter` to send. Drop one file at a time.
+You can also paste a file path directly into the message box to attach it.
+
+Pictures attach as photos with their metadata removed. To keep the original file, open the file
+picker with `a` and press `Tab` before choosing it. You can type to filter the picker or paste a
+path. Select an uploading message and press `d` to stop the upload.
 
 `s` shows your stickers: recent ones, favourites, then your sets, in the order you gave them; `Tab`
 goes to the next pack. `g` shows your saved GIFs. Move with `h` `j` `k` `l` and send with `Enter`; if

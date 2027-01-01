@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
-import shutil
 import tempfile
 from collections.abc import Iterator
 from datetime import datetime
@@ -17,6 +17,7 @@ from platformdirs import user_downloads_path
 from peyk.backend.base import BackendError, ErrorKind
 
 _PASTE_PREFIX = "peyk-paste-"
+_pasted_images: set[Path] = set()
 
 MAX_NAME = 120
 _RESERVED = re.compile(r"(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])$", re.I)
@@ -120,18 +121,22 @@ def save_paste_image(data: bytes) -> Path:
     """Write clipboard PNG bytes to a temporary `clipboard.png`."""
     folder = Path(tempfile.mkdtemp(prefix=_PASTE_PREFIX))
     path = folder / "clipboard.png"
+    _pasted_images.add(path)
     try:
         path.write_bytes(data)
     except OSError as error:
-        shutil.rmtree(folder, ignore_errors=True)
+        drop_paste(path)
         raise disk_trouble("saved", error) from error
     return path
 
 
 def drop_paste(path: Path) -> None:
     """Remove a file from `save_paste_image`, if that is what it is."""
-    if path.parent.name.startswith(_PASTE_PREFIX):
-        shutil.rmtree(path.parent, ignore_errors=True)
+    if path in _pasted_images:
+        _pasted_images.remove(path)
+        with contextlib.suppress(OSError):
+            path.unlink(missing_ok=True)
+            path.parent.rmdir()
 
 
 class Sink:

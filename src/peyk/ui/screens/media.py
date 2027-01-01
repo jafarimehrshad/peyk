@@ -2,24 +2,27 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 import os
+import stat
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from textual import on
+from textual import events, on
 
 from peyk import files
 from peyk.backend.base import BackendError
+from peyk.images import is_photo
 from peyk.models import Attachment, Media, Message, Span, State
 from peyk.platform import clipboard, opener
 from peyk.platform.opener import CannotOpen
 from peyk.text.telegram_links import ChatLink, chat_link
 from peyk.ui.screens.confirm import Answer, ChoiceScreen
 from peyk.ui.screens.media_browser import MediaBrowser
-from peyk.ui.screens.picker import MAX_SIZE, FilePicker
+from peyk.ui.screens.picker import MAX_SIZE, FilePicker, attachment_error, dropped_paths
 from peyk.ui.screens.viewer import ViewerScreen
 from peyk.ui.widgets.conversation import Conversation
 from peyk.ui.widgets.edit_box import EditBox
@@ -344,7 +347,7 @@ class MediaActions(_Base):
             return
         self._last_folder = attachment.path.parent
         self._hold_attachment(attachment)
-        self._show_draft()
+        self._show_header()
         self.box.focus()
 
     def _hold_attachment(self, attachment: Attachment) -> None:
@@ -352,6 +355,46 @@ class MediaActions(_Base):
         if old is not None and old.path != attachment.path:
             files.drop_paste(old.path)
         self.draft.attachment = attachment
+
+    async def on_paste(self, event: events.Paste) -> None:
+        if paths := dropped_paths(event.text):
+            event.stop()
+            await self._paste_paths(paths, event.text)
+
+    async def _paste_paths(self, paths: tuple[Path, ...], text: str) -> None:
+        if self._gone or self.app.screen is not self:
+            return
+        chat_id = self.active
+        if chat_id is None:
+            self._flash("Open a chat first.")
+            return
+        if not self._can_write_here():
+            return
+        if len(paths) != 1:
+            self._flash("Drop one file at a time.")
+            return
+
+        path = paths[0]
+        try:
+            info = await asyncio.to_thread(path.stat)
+        except (OSError, ValueError):
+            info = None
+        if self._gone or self.app.screen is not self or self.active != chat_id:
+            return
+        if info is None:
+            if self.writing:
+                self.box.insert(text)
+            else:
+                self._flash("Cannot find that file.")
+        elif self.draft.edit_id:
+            self._flash("Finish editing first.")
+        elif not stat.S_ISREG(info.st_mode):
+            self._flash("Drop a file to attach it.")
+        elif error := attachment_error(info.st_size):
+            self._flash(error)
+        elif self._can_write_here():
+            self.do_focus_chat()
+            self._attached(Attachment(path, info.st_size, is_photo(path)))
 
     @on(EditBox.PasteRequested, "#compose")
     def _paste_requested(self) -> None:
