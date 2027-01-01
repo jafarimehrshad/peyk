@@ -328,8 +328,7 @@ class MediaActions(_Base):
 
     def do_attach(self) -> None:
         self.do_write()
-        chat = self._chat
-        if chat is None or not chat.can_write:
+        if self._chat is None or not self.box.can_focus:
             return  # it said so
         if self.draft.edit_id:
             self._flash("Finish editing first.")
@@ -368,20 +367,34 @@ class MediaActions(_Base):
         if chat_id is None:
             self._flash("Open a chat first.")
             return
-        if not self._can_write_here():
+        if not self.box.can_focus:
+            self._flash("You cannot write in this chat.")
             return
         if len(paths) != 1:
             self._flash("Drop one file at a time.")
             return
 
         path = paths[0]
+        comment_to = self.draft.comment_to
+        inaccessible = False
         try:
             info = await asyncio.to_thread(path.stat)
-        except (OSError, ValueError):
+        except (FileNotFoundError, NotADirectoryError, ValueError):
             info = None
-        if self._gone or self.app.screen is not self or self.active != chat_id:
+        except OSError:
+            info = None
+            inaccessible = True
+        if (
+            self._gone
+            or self.app.screen is not self
+            or self.active != chat_id
+            or self.draft.comment_to != comment_to
+            or not self.box.can_focus
+        ):
             return
-        if info is None:
+        if inaccessible:
+            self._flash("Cannot read that file.")
+        elif info is None:
             if self.writing:
                 self.box.insert(text)
             else:
@@ -392,7 +405,7 @@ class MediaActions(_Base):
             self._flash("Drop a file to attach it.")
         elif error := attachment_error(info.st_size):
             self._flash(error)
-        elif self._can_write_here():
+        else:
             self.do_focus_chat()
             self._attached(Attachment(path, info.st_size, is_photo(path)))
 

@@ -618,6 +618,24 @@ async def test_pasting_a_path_that_isnt_a_file_keeps_the_text(folder):
         assert d.screen.box.text == text + "x" and d.screen.draft.attachment is None
 
 
+async def test_dropping_an_inaccessible_file_keeps_its_path_out_of_the_draft(folder, monkeypatch):
+    path = folder / "notes.txt"
+    original_stat = Path.stat
+
+    def stat(file, **options):
+        if file == path:
+            raise PermissionError("access denied")
+        return original_stat(file, **options)
+
+    async with run() as d:
+        await d.open(sample.PHOTOS)
+        await d.press("i", *"caption")
+        monkeypatch.setattr(Path, "stat", stat)
+        await paste(d, f'"{path}"')
+        assert "Cannot read that file" in notice(d)
+        assert d.screen.box.text == "caption" and d.screen.draft.attachment is None
+
+
 async def test_paths_that_do_not_exist(folder):
     async with run() as d:
         await d.open(sample.PHOTOS)
@@ -851,6 +869,9 @@ async def test_attach_needs_a_place_to_write(folder):
         await d.open(sample.NEWS)
         await d.press("a")
         assert isinstance(d.app.screen, MainScreen) and "cannot write" in notice(d)
+        d.app.post_message(events.Paste(f'"{folder / "notes.txt"}"'))
+        await d.settle()
+        assert "cannot write" in notice(d) and d.screen.draft.attachment is None
 
 
 async def test_a_sent_photo_is_shown(folder):

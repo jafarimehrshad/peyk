@@ -286,8 +286,9 @@ automatically. Only `http` and `https` links can open in the browser.
 a list. `Tab` switches the kind, `Enter` goes to the message, `o` opens or plays it, and `p` shows a
 picture. Works the same in private chats, groups and channels.
 
-Drag a file from File Explorer into an open chat in WezTerm or Windows Terminal. Peyk attaches it
-to the draft. Add a caption if you want one, then press `Enter` to send. Drop one file at a time.
+In WezTerm or Windows Terminal, drag a file from File Explorer into an open chat or channel comment.
+Peyk attaches it to the draft. Add a caption if you want one, then press `Enter` to send. Drop one
+file at a time.
 You can also paste a file path directly into the message box to attach it.
 
 Pictures attach as photos with their metadata removed. To keep the original file, open the file

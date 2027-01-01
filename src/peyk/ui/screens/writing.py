@@ -188,7 +188,7 @@ class Writing(_Base):
             header = f"{length}/{draft.max_length}  {header}"
         box.set_header(header)
         chat = self._chat
-        if chat and not chat.can_write:
+        if chat and not box.can_focus:
             box.set_placeholder("You cannot write in this chat.")
         else:
             key = pretty(self._keys["write"])
