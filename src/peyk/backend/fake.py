@@ -1054,7 +1054,7 @@ class FakeBackend:
                 for m in messages:
                     fits = not query or fold(query) in fold(m.text)
                     if fits and not m.service and sender_id in (None, m.sender_id):
-                        chat = self.chat_map[where] if chat_id is None else None
+                        chat = self.chat_map.get(where) if chat_id is None else None
                         hits.append(Found(m, chat))
         hits.sort(key=lambda hit: hit.message.date, reverse=True)
         for start in range(0, len(hits), 30):
