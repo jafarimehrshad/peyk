@@ -96,6 +96,8 @@ Python is not needed: uv brings its own.
 
 You can try Peyk offline with `peyk --demo`.
 
+See [Peyk MCP](docs/mcp.md) to connect Codex to Telegram chats and messages.
+
 | | |
 |---|---|
 | 🔄 Update | Download the newer wheel and run the install command again |

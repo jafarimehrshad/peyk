@@ -114,5 +114,21 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def mcp_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="peyk-mcp", description="Serve Peyk over MCP stdio.")
+    parser.add_argument("--version", action="version", version=f"peyk-mcp {__version__}")
+    parser.add_argument("--demo", action="store_true", help="serve fictional data offline")
+    args = parser.parse_args(argv)
+    try:
+        from peyk.mcp import create_server
+    except ModuleNotFoundError as error:
+        if error.name not in {"anyio", "mcp", "pydantic"}:
+            raise
+        print("peyk-mcp: install Peyk with the 'mcp' extra", file=sys.stderr)
+        return 2
+    create_server(Paths.default(), demo=args.demo).run(transport="stdio")
+    return 0
+
+
 if __name__ == "__main__":
     sys.exit(main())

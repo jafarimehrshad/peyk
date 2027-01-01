@@ -25,6 +25,14 @@ dependencies = [
 
 [project.scripts]
 peyk = "peyk.__main__:main"
+peyk-mcp = "peyk.__main__:mcp_main"
+
+[project.optional-dependencies]
+mcp = [
+    "anyio>=4.5,<5",
+    "mcp>=2.4.1,<3",
+    "pydantic>=2.12,<3",
+]
 
 [dependency-groups]
 dev = ["pytest>=8.4,<9", "pytest-asyncio>=1.5", "pytest-textual-snapshot>=1.1", "ruff"]
